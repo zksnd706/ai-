@@ -1,0 +1,1575 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <title>口算出题器</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            background: #eef2f7;
+            padding: 20px 16px;
+        }
+        .main-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            margin-top: 10px;
+        }
+        .control-card {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 32px;
+            padding: 20px 18px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+            border: 1px solid #cde0ea;
+            position: relative;
+            top: 0;
+        }
+        /* 新增控制区表头设置 */
+        .header-config-box {
+            background: #e6f4ef;
+            border-radius: 20px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .header-config-box input[type="text"] {
+            flex: 1;
+            min-width: 150px;
+            padding: 8px 14px;
+            border-radius: 40px;
+            border: 1px solid #cbdbe2;
+            text-align: center;
+            font-weight: bold;
+        }
+        .header-config-box label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            background: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid #cbdbe2;
+        }
+        .semester-box, .copies-box {
+            background: #e6f4ef;
+            border-radius: 60px;
+            padding: 10px 16px;
+            margin-bottom: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .semester-box select, .copies-box input {
+            flex: 1;
+            padding: 8px 14px;
+            border-radius: 40px;
+            border: none;
+            background: white;
+            font-weight: 500;
+            text-align: center;
+        }
+        .easy-hard-toggle {
+            font-weight: 500;
+            font-size: 13px;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .cross-grade-toggle {
+            font-weight: 600;
+            font-size: 14px;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .grade-block + .grade-block {
+            margin-top: 14px;
+            padding-top: 10px;
+            border-top: 1px dashed #cbdbe2;
+        }
+        .font-size-box {
+            background: #f0eafc;
+            border-radius: 60px;
+            padding: 8px 16px;
+            margin-bottom: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .small-btn {
+            padding: 4px 12px !important;
+            font-size: 16px !important;
+            border-radius: 50% !important;
+            min-width: 32px;
+        }
+        .knowledge-area {
+            max-height: 48vh;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .grade-block {
+            background: white;
+            border-radius: 28px;
+            margin-bottom: 20px;
+            border: 1px solid #deecf0;
+            padding: 12px 14px;
+        }
+        .grade-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            background: #eef3f0;
+            display: inline-block;
+            padding: 4px 18px;
+            border-radius: 40px;
+            margin-bottom: 12px;
+            color: #1a5d4a;
+        }
+        .know-item {
+            margin: 12px 0 8px 8px;
+            border-left: 3px solid #b9d8e6;
+            padding-left: 10px;
+        }
+        .know-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        .type-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-left: 26px;
+            margin-top: 5px;
+        }
+        .type-tag, .single-quantity {
+            background: #f4f9fc;
+            padding: 4px 12px;
+            border-radius: 60px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        input[type="number"] {
+            width: 54px;
+            padding: 4px 6px;
+            border-radius: 40px;
+            border: 1px solid #cbdbe2;
+            text-align: center;
+        }
+        .btn-bar {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: #1e6f5c;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+        .btn:hover {
+            background: #0c5342;
+        }
+        .preview-area {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .paper-container {
+            background: #e2e9ef;
+            border-radius: 36px;
+            padding: 20px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .page-viewport {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        /* 修改后的排版样式：四周留白统一为2cm，避免导出后留白过多 */
+        .page-inner {
+            padding: 20mm;
+            background: white;
+            height: 297mm; /* 固定一页A4的高度 */
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            position: relative; /* 供水印定位 */
+        }
+        .page-header {
+            text-align: center;
+            margin-bottom: 5px;
+            flex-shrink: 0;
+        }
+        .paper-main-title {
+            font-size: 22px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            outline: none;
+        }
+        .paper-main-title:focus { background-color: #fff9e0; }
+        .paper-info-bar {
+            display: flex;
+            justify-content: space-around;
+            font-size: 15px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        /* 核心均分 21行 容器 */
+        .page-content {
+            flex: 1; /* 撑满剩余全部空间 */
+            display: grid;
+            grid-template-rows: repeat(21, 1fr); /* 绝对均分为21行 */
+            gap: 2px; 
+            width: 100%;
+        }
+        
+        .section-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: #1c4e6c;
+            border-left: 5px solid #2c7da0;
+            padding-left: 10px;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            grid-row: span 1; /* 标题占1行 */
+        }
+        
+        .question-row {
+            display: grid;
+            gap: 12px;
+            width: 100%;
+        }
+        .question-cell {
+            padding: 2px 4px;
+            cursor: text;
+            background-color: #fffef7;
+            transition: background 0.1s;
+            border-radius: 4px;
+            box-sizing: border-box;
+            display: flex;
+            white-space: nowrap; /* 不换行 */
+            overflow: visible; /* 防止被截断 */
+        }
+        .question-cell:focus {
+            outline: 2px dashed #2c7da0;
+            background-color: #fffbe6;
+        }
+        .question-cell.empty {
+            background-color: transparent;
+            pointer-events: none;
+        }
+        
+        /* 留白对其控制：靠上占位，为下面留空 */
+        .question-cell.align-top { align-items: flex-start; padding-top: 8px; }
+        .question-cell.align-center { align-items: center; }
+        
+        /* 列数字号调整避免溢出（字号支持通过 --font-scale 变量整体缩放） */
+        :root { --font-scale: 1; }
+        .question-cell.col-4 { font-size: calc(14.5px * var(--font-scale, 1)); } /* 口算 4题缩排 */
+        .question-cell.col-3 { font-size: calc(16px * var(--font-scale, 1)); }   /* 竖式脱式 3题 */
+        .question-cell.col-1 { font-size: calc(16px * var(--font-scale, 1)); }   /* 大数改写 1题 */
+        .question-cell.factor-type { font-size: calc(13.5px * var(--font-scale, 1)); } /* 因数与倍数文字较长，适当缩小 */
+
+        .page-footer {
+            text-align: center;
+            font-size: 14px;
+            flex-shrink: 0;
+            margin-top: 8px;
+        }
+
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 2px;
+            font-size: 0.9em;
+        }
+        .fraction .fup { line-height: 1.2; }
+        .fraction .fbar {
+            display: block;
+            width: 100%;
+            height: 1px;
+            background-color: currentColor;
+            margin: 2px 0;
+        }
+        .fraction .fdown { line-height: 1.2; }
+        .compare-symbol {
+            font-size: 2.2em;
+            font-weight: normal;
+            display: inline-block;
+            margin: 0 6px;
+            line-height: 1;
+            vertical-align: middle;
+        }
+
+        /* 水印样式：平铺、不影响点击/编辑、导出截图时也会一并生效 */
+        .watermark-layer {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            z-index: 999;
+            overflow: hidden;
+        }
+        .watermark-item {
+            position: absolute;
+            font-size: 22px;
+            font-weight: bold;
+            color: #000;
+            opacity: 0.08;
+            transform: rotate(-28deg);
+            white-space: nowrap;
+            user-select: none;
+        }
+        
+        /* 导航与导出组件样式保留 */
+        .nav-bar {
+            display: flex;
+            gap: 20px;
+            background: white;
+            border-radius: 60px;
+            padding: 8px 28px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .nav-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #f5fafd;
+            padding: 0 12px;
+            border-radius: 40px;
+        }
+        .nav-btn {
+            background: #2c7da0;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        .nav-btn:disabled {
+            background: #b0c4ce;
+            cursor: not-allowed;
+        }
+        .badge {
+            font-weight: 700;
+            background: #e2ecf1;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 14px;
+        }
+        .screenshot-container {
+            position: absolute;
+            left: -9999px;
+            top: -9999px;
+            width: 210mm;
+            background: white;
+            z-index: -1;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999; backdrop-filter: blur(4px);
+            color: white; font-size: 20px; font-weight: bold;
+            flex-direction: column; gap: 16px;
+        }
+        .loading-spinner {
+            width: 48px; height: 48px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white; border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .progress-text {
+            font-size: 16px; background: rgba(0, 0, 0, 0.6);
+            padding: 6px 12px; border-radius: 30px;
+        }
+        @page { size: A4; margin: 0; }
+        @media print {
+            body * { visibility: hidden; }
+            .page-viewport, .page-viewport * { visibility: visible; }
+            .page-viewport {
+                position: absolute; top: 0; left: 0; margin: 0;
+                box-shadow: none; width: 100%;
+            }
+            .control-card, .nav-bar, .btn-bar { display: none; }
+        }
+        .edit-hint {
+            font-size: 12px; text-align: center; margin-top: 8px; color: #6c8b7a;
+            background: #eef3f0; display: inline-block; padding: 2px 12px; border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-layout">
+        <div class="control-card">
+            <!-- 新增大标题和抬头信息开关 -->
+            <div class="header-config-box">
+                <span>📝 大标题</span>
+                <input type="text" id="paperTitleInput" value="数学计算练习" />
+                <label><input type="checkbox" id="chkName" checked> 姓名</label>
+                <label><input type="checkbox" id="chkClass" checked> 班级</label>
+                <label><input type="checkbox" id="chkScore" checked> 成绩</label>
+            </div>
+
+            <div class="semester-box">
+                <span>📚 学年学期</span>
+                <select id="semesterSelect">
+                    <option value="1-up">一年级上册</option><option value="1-down">一年级下册</option>
+                    <option value="2-up">二年级上册</option><option value="2-down">二年级下册</option>
+                    <option value="3-up" selected>三年级上册</option><option value="3-down">三年级下册</option>
+                    <option value="4-up">四年级上册</option><option value="4-down">四年级下册</option>
+                    <option value="5-up">五年级上册</option><option value="5-down">五年级下册</option>
+                    <option value="6-up">六年级上册</option><option value="6-down">六年级下册</option>
+                </select>
+                <label class="cross-grade-toggle" title="勾选后可以同时打开所有年级，任意勾选任意年级的任意知识点一起出题">
+                    <input type="checkbox" id="crossGradeChk"> 🔀 跨年级出题
+                </label>
+            </div>
+            <div class="copies-box">
+                <span>📄 试卷份数 (1~50)</span>
+                <input type="number" id="paperCopies" min="1" max="50" value="2" step="1" />
+                <label class="easy-hard-toggle" title="勾选后，各知识点右侧“难度”数字越小的越早出现；生成多套试卷时会按难度由简到难递增分布">
+                    <input type="checkbox" id="easyToHardChk"> 📈 由简到难
+                </label>
+            </div>
+            <div class="font-size-box">
+                <span>🔡 字号</span>
+                <button class="btn small-btn" id="fontDecBtn" type="button">－</button>
+                <span id="fontScaleLabel" class="badge">100%</span>
+                <button class="btn small-btn" id="fontIncBtn" type="button">＋</button>
+            </div>
+            <div id="knowledgeTree" class="knowledge-area"></div>
+            <div class="btn-bar">
+                <button class="btn" id="generateBtn">✨ 生成试卷</button>
+                <button class="btn" id="printBtn">🖨️ 打印当前页</button>
+                <button class="btn" id="pdfBtn">📎 导出全部套卷</button>
+                <button class="btn" id="watermarkBtn">💧 去除水印</button>
+            </div>
+        </div>
+        
+        <div class="preview-area">
+            <div class="paper-container">
+                <div class="page-viewport" id="pageViewport">
+                    <div class="page-inner" id="pageInner"></div>
+                </div>
+                <div class="nav-bar" id="navBar" style="display: none;">
+                    <div class="nav-group"><button class="nav-btn" id="prevPaperBtn" disabled>◀◀</button><span id="paperIndexLabel" class="badge">第1套 / 共1套</span><button class="nav-btn" id="nextPaperBtn" disabled>▶▶</button></div>
+                    <div class="nav-group"><button class="nav-btn" id="prevPageBtn" disabled>◀</button><span id="pageIndicator" class="badge">第1页 / 共1页</span><button class="nav-btn" id="nextPageBtn" disabled>▶</button></div>
+                </div>
+                <div class="edit-hint">💡 提示：点击任意题目（及大标题）可直接修改，分数自动以上下格式展示，修改后自动保存</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 知识点库（全部保持原样） ====================
+        const knowledgeDB = {
+            "1-up": { grade: 1, list: ["5以内加减法", "6~10加减法", "20以内不进位加法", "20以内进位加法", "十几减几(退位)", "括号填数(加法)", "括号填数(减法)"] },
+            "1-down": { grade: 1, list: ["十几减几(退位)", "100以内不进位加法", "100以内不退位减法", "100以内进位加法", "100以内退位减法", "括号填数"] },
+            "2-up": { grade: 2, list: ["1~6乘法口诀", "1~6除法", "7~9乘法口诀", "7~9除法"] },
+            "2-down": { grade: 2, list: ["两位数除以一位数(整除)", "有余数除法", "1000以内加减法", "10000以内比大小"] },
+            "3-up": { grade: 3, list: ["混合运算(无括号)", "混合运算(有括号)", "长度单位换算", "两位数乘一位数", "三位数乘一位数", "中间有0的乘法", "末尾有0的乘法", "多位数乘一位数的估算", "同分母分数加减", "同分母分数比大小"] },
+            "3-down": { grade: 3, list: ["两位数除一位数", "三位数除一位数", "被除数中间有0的除法", "被除数末尾有0的除法", "多位数除以一位数的估算", "小数加减法", "小数比大小", "连乘连除"] },
+            "4-up": { grade: 4, list: ["大数读写", "两位数乘两位数", "三位数乘两位数", "求近似数", "混合运算（脱式计算）"] },
+            "4-down": { grade: 4, list: ["两位数除以两位数（整除）", "三位数除以两位数（整除）", "两位数除以两位数（有余数）", "三位数除以两位数（有余数）", "简便运算"] },
+            "5-up": { grade: 5, list: ["小数乘整数", "小数乘小数", "小数除以小数", "整数除以小数", "加减法方程", "乘除法方程", "加减两步方程", "乘除两步方程", "多x的方程", "两边都有x的方程"] },
+            "5-down": { grade: 5, list: ["因数与倍数", "同分母分数加减", "异分母分数加减", "分数比较大小", "多位数乘法", "多位数除法"] },
+            "6-up": { grade: 6, list: ["分数乘分数", "整数乘分数", "小数乘分数", "分数除以分数", "整数除以分数", "分数除以整数", "分数乘加乘减", "分数除加除减", "分数连乘连除", "百分数与小数的互化", "百分数与分数的互化", "3.14乘整数", "负数计算"] },
+            "6-down": { grade: 6, list: ["整数乘法", "整数除法", "小数乘法", "小数除法", "分数加减法", "分数乘除法", "四则混合运算"] }
+        };
+
+        const typeByGrade = { 1: ["口算", "列竖式计算"], 2: ["口算", "列竖式计算"], 3: ["口算", "列竖式计算"], 4: ["口算", "列竖式计算"], 5: ["口算", "列竖式计算"], 6: ["口算", "脱式计算"] };
+        const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+        function cleanFractionText(str) { return str.replace(/\\\(\\frac\{(\d+)\}\{(\d+)\}\\\)/g, '$1/$2').replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '$1/$2').replace(/\\\\\(/g, '').replace(/\\\\\)/g, ''); }
+        function getCompareSymbol() { return '◯'; }
+        function replaceBlankToLine(text) {
+            if (!text) return text;
+            let result = text.replace(/\([\s]*\)/g, '______');
+            result = result.replace(/\([　\s]*\)/g, '______');
+            result = result.replace(/_________/g, '______');
+            result = result.replace(/____+/g, '______');
+            return result;
+        }
+
+        function formatFractionToHTML(text) {
+            if (!text) return text;
+            let processed = text.replace(/(\d+)\/(\d+)/g, (match, up, down) => {
+                return `<span class="fraction"><span class="fup">${up}</span><span class="fbar"></span><span class="fdown">${down}</span></span>`;
+            });
+            processed = processed.replace(/◯/g, '<span class="compare-symbol">◯</span>');
+            processed = replaceBlankToLine(processed);
+            return processed;
+        }
+
+        // ========== 所有出题函数（完整保持不变） ==========
+        function genGrade1UpVerticalQuestion(know) {
+            if (know === "5以内加减法") { let op = rand(0, 1); if (op === 0) { let a = rand(1, 4), b = rand(1, 5 - a); return `${a}+${b}=`; } else { let a = rand(2, 5), b = rand(1, a - 1); return `${a}-${b}=`; } }
+            if (know === "6~10加减法") { let op = rand(0, 1); if (op === 0) { let sum = rand(6, 10); let a = rand(1, sum - 1); return `${a}+${sum-a}=`; } else { let a = rand(6, 10); return `${a}-${rand(1,a-1)}=`; } }
+            if (know === "20以内不进位加法") { let a = rand(10, 19), b = rand(1, 9); while ((a % 10 + b) >= 10) a = rand(10, 19); return `${a}+${b}=`; }
+            if (know === "20以内进位加法") { let a = rand(9, 18), b = rand(2, 9); while ((a % 10 + b) < 10) a = rand(9, 18); return `${a}+${b}=`; }
+            if (know === "十几减几(退位)") { let a = rand(11, 19), b = rand(2, 9); while ((a % 10) >= b) a = rand(11, 19); return `${a}-${b}=`; }
+            if (know === "括号填数(加法)" || know === "括号填数(减法)") { let op = rand(0, 1); if (op === 0) { let a = rand(1, 19), b = rand(1, 20 - a); return `${a}+${b}=`; } else { let a = rand(2, 20), b = rand(1, a - 1); return `${a}-${b}=`; } }
+            return `${rand(1,19)}+${rand(1,20-rand(1,19))}=`;
+        }
+
+        function genGrade1DownQuestion(know, type) {
+            if (know === "括号填数") { let mode = rand(0, 1); if (mode === 0) { let b = rand(1, 99); let c = rand(b + 1, 100); return `______ + ${b} = ${c}`; } else { let a = rand(2, 100); let c = rand(0, a - 1); return `${a} - ______ = ${c}`; } }
+            if (know === "十几减几(退位)") { let a = rand(11, 19), b = rand(2, 9); while ((a % 10) >= b) a = rand(11, 19); return `${a} - ${b} =`; }
+            if (know === "100以内不进位加法") { let t1 = rand(1, 9), t2 = rand(0, 9 - t1), o1 = rand(0, 9), o2 = rand(0, 9 - o1); return `${t1*10+o1}+${t2*10+o2}=`; }
+            if (know === "100以内不退位减法") { let t1 = rand(2, 9), t2 = rand(1, t1), o1 = rand(0, 9), o2 = rand(0, o1); return `${t1*10+o1}-${t2*10+o2}=`; }
+            if (know === "100以内进位加法") { let t1 = rand(1, 8), t2 = rand(1, 9 - t1), o1 = rand(5, 9), o2 = rand(10 - o1, 9); return `${t1*10+o1}+${t2*10+o2}=`; }
+            if (know === "100以内退位减法") { let t1 = rand(3, 9), t2 = rand(1, t1 - 1), o1 = rand(0, 4), o2 = rand(o1 + 1, 9); return `${t1*10+o1}-${t2*10+o2}=`; }
+            return "10+20=";
+        }
+
+        function genGrade2UpVerticalQuestion(know) {
+            if (know === "1~6乘法口诀") { let a = rand(1, 6); let b = rand(1, 6); return `${a}×${b}=`; }
+            if (know === "1~6除法") { let divisor = rand(1, 6); let quotient = rand(1, 6); let dividend = divisor * quotient; return `${dividend}÷${divisor}=`; }
+            if (know === "7~9乘法口诀") { let a = rand(7, 9); let b = rand(1, 9); return `${a}×${b}=`; }
+            if (know === "7~9除法") { let divisor = rand(7, 9); let quotient = rand(1, 9); let dividend = divisor * quotient; return `${dividend}÷${divisor}=`; }
+            return `${rand(1,9)}×${rand(1,9)}=`;
+        }
+
+        function genMultiplicationQuestion(know, type) {
+            if (know === "两位数乘一位数") { let a = rand(10, 99); let b = rand(2, 9); return `${a}×${b}=`; }
+            if (know === "三位数乘一位数") { let a = rand(100, 999); let b = rand(2, 9); return `${a}×${b}=`; }
+            if (know === "中间有0的乘法") { let hundreds = rand(1, 9); let unit = rand(1, 9); let a = hundreds * 100 + 0 * 10 + unit; let b = rand(2, 9); return `${a}×${b}=`; }
+            if (know === "末尾有0的乘法") { let hundreds = rand(1, 9); let tens = rand(1, 9); let a = hundreds * 100 + tens * 10 + 0; let b = rand(2, 9); return `${a}×${b}=`; }
+            return `${rand(10,99)}×${rand(2,9)}=`;
+        }
+
+        // 安全的三年级“混合运算(无括号)”出题：严格遵循先乘除后加减，
+        // 保证任何年级段（1-5年级）都不会出现“小数减大数/小数除以大数”导致的负数或非整除结果
+        function genMixedNoParen3() {
+            let op1 = rand(0, 1) ? "+" : "-";
+            let op2 = rand(0, 1) ? "×" : "÷";
+            let b, c, bcResult;
+            if (op2 === "×") {
+                b = rand(2, 9); c = rand(2, 9);
+                bcResult = b * c;
+            } else {
+                c = rand(2, 9);
+                bcResult = rand(2, 9);
+                b = bcResult * c; // 保证整除
+            }
+            let a;
+            if (op1 === "+") {
+                a = rand(2, 20);
+            } else {
+                // 保证 a - bcResult >= 0（不允许小数减大数/小的数减大的数）
+                a = bcResult + rand(1, 15);
+            }
+            return `${a} ${op1} ${b} ${op2} ${c} =`;
+        }
+
+        function genGrade3DownQuestion(know, type) {
+            if (know === "两位数除一位数") { let divisor = rand(2, 9); let minQuotient = Math.ceil(10 / divisor); let maxQuotient = Math.floor(99 / divisor); if (minQuotient > maxQuotient) minQuotient = maxQuotient; let quotient = rand(minQuotient, maxQuotient); let remainder = rand(0, divisor - 1); let dividend = divisor * quotient + remainder; if (dividend < 10) dividend = divisor * (quotient + 1); if (dividend > 99) dividend = divisor * quotient; if (remainder === 0) return `${dividend}÷${divisor}=`; else return `${dividend}÷${divisor}=`; }
+            if (know === "三位数除一位数") { let divisor = rand(2, 9); let minQuotient = Math.ceil(100 / divisor); let maxQuotient = Math.floor(999 / divisor); if (minQuotient > maxQuotient) minQuotient = maxQuotient; let quotient = rand(minQuotient, maxQuotient); let remainder = rand(0, divisor - 1); let dividend = divisor * quotient + remainder; if (dividend < 100) dividend = divisor * (quotient + 1); if (dividend > 999) dividend = divisor * quotient; if (remainder === 0) return `${dividend}÷${divisor}=`; else return `${dividend}÷${divisor}=`; }
+            if (know === "被除数中间有0的除法") { let divisor = rand(2, 9); let hundreds = rand(1, 9); let unit = rand(0, 9); let dividend = hundreds * 100 + 0 * 10 + unit; return `${dividend}÷${divisor}=`; }
+            if (know === "被除数末尾有0的除法") { let divisor = rand(2, 9); let hundreds = rand(1, 9); let tens = rand(0, 9); let dividend = hundreds * 100 + tens * 10 + 0; return `${dividend}÷${divisor}=`; }
+            if (know === "多位数除以一位数的估算") { let divisor = rand(2, 9); let dividend = rand(100, 999); return `${dividend} ÷ ${divisor} ≈`; }
+            if (know === "小数加减法") { let op = rand(0, 1); if (op === 0) { let a = rand(10, 990) / 10; let b = rand(10, 990) / 10; let sum = a + b; if (sum > 100) { a = rand(10, 500) / 10; b = rand(10, 500) / 10; } return `${a.toFixed(1)}+${b.toFixed(1)}=`; } else { let a = rand(10, 990) / 10; let b = rand(10, 990) / 10; if (a < b) { let temp = a; a = b; b = temp; } return `${a.toFixed(1)}-${b.toFixed(1)}=`; } }
+            if (know === "小数比大小") { let a = rand(10, 990) / 10; let b = rand(10, 990) / 10; return `${a.toFixed(1)} ${getCompareSymbol()} ${b.toFixed(1)}`; }
+            if (know === "连乘连除") { let pattern = rand(0, 3); if (pattern === 0) { let a = rand(2, 10), b = rand(2, 10), c = rand(2, 10); return `${a}×${b}×${c}=`; } else if (pattern === 1) { let b = rand(2, 5), c = rand(2, 5); let bc = b * c; let a = bc * rand(1, 10); if (a > 100) a = bc * rand(1, 5); return `${a}÷${b}÷${c}=`; } else if (pattern === 2) { let a = rand(2, 15), b = rand(2, 15); let product = a * b; let divisors = []; for (let i = 2; i <= product && i <= 20; i++) { if (product % i === 0) divisors.push(i); } if (divisors.length === 0) return `${a}×${b}÷2=`; let c = divisors[rand(0, divisors.length - 1)]; return `${a}×${b}÷${c}=`; } else { let b = rand(2, 10); let a = b * rand(1, 10); if (a > 100) a = b * rand(1, 6); let c = rand(2, 10); return `${a}÷${b}×${c}=`; } }
+            return "";
+        }
+
+        function numberToChineseRead(num) {
+            const digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+            const units = ['', '十', '百', '千'];
+            const bigUnits = ['', '万', '亿'];
+            let numStr = num.toString();
+            let len = numStr.length;
+            if (len > 12) return "数字过大";
+            let parts = [];
+            while (numStr.length > 0) { parts.unshift(numStr.slice(-4)); numStr = numStr.slice(0, -4); }
+            let result = '';
+            for (let i = 0; i < parts.length; i++) { let part = parts[i]; let partLen = part.length; let partRead = ''; let zeroFlag = false; for (let j = 0; j < partLen; j++) { let digit = parseInt(part[j]); let pos = partLen - j - 1; if (digit === 0) { zeroFlag = true; continue; } else { if (zeroFlag) { partRead += '零'; zeroFlag = false; } partRead += digits[digit] + units[pos]; } } if (partRead === '') partRead = ''; if (partRead !== '') { let bigUnit = bigUnits[parts.length - i - 1]; result += partRead + bigUnit; } else if (parts.length > 1 && i !== parts.length - 1) { result += '零'; } }
+            if (result === '') result = '零';
+            if (result.startsWith('一十')) result = result.substring(1);
+            return result;
+        }
+
+        function genSingleBigNumberQuestion() {
+            let mode = rand(0, 1);
+            if (mode === 0) { let digits = rand(8, 10); let min = Math.pow(10, digits - 1); let max = Math.pow(10, digits) - 1; let num = rand(min, max); return `${num} 读作：______`; } else { let digits = rand(8, 10); let min = Math.pow(10, digits - 1); let max = Math.pow(10, digits) - 1; let num = rand(min, max); let chineseRead = numberToChineseRead(num); return `${chineseRead} 写作：______`; }
+        }
+
+        function genGrade4MixedOperation() {
+            let pattern = rand(0, 2);
+            if (pattern === 0) {
+                // a op b×c：先算 b×c，若 op 为“-”，保证 a ≥ b×c，杜绝小数减大数
+                let b = rand(2, 9), c = rand(1, 20);
+                let bc = b * c;
+                let op = rand(0, 1) ? '+' : '-';
+                let a = (op === '+') ? rand(10, 99) : (bc + rand(1, 30));
+                return `${a} ${op} ${b} × ${c} =`;
+            } else if (pattern === 1) {
+                let a = rand(10, 50); let b = rand(10, 50); let c = rand(2, 9);
+                return `(${a} + ${b}) × ${c} =`;
+            } else {
+                let a = rand(2, 9); let b = rand(10, 99);
+                let ab = a * b;
+                let op = rand(0, 1) ? '+' : '-';
+                let c = (op === '+') ? rand(1, 20) : rand(1, Math.min(20, ab));
+                return `${a} × ${b} ${op} ${c} =`;
+            }
+        }
+
+        function genGrade4UpQuestion(know, type) {
+            if (know === "大数读写") { return genSingleBigNumberQuestion(); }
+            if (know === "两位数乘两位数") { let a = rand(10, 99); let b = rand(10, 99); return `${a}×${b}=`; }
+            if (know === "三位数乘两位数") { let variant = rand(0, 2); let a; if (variant === 1) { let hundreds = rand(1, 9); let unit = rand(1, 9); a = hundreds * 100 + 0 * 10 + unit; } else if (variant === 2) { let hundreds = rand(1, 9); let tens = rand(1, 9); a = hundreds * 100 + tens * 10 + 0; } else { a = rand(100, 999); } let b = rand(10, 99); return `${a}×${b}=`; }
+            if (know === "求近似数") { let num = rand(10000, 9999999); return `${num} ≈ ______ 万`; }
+            if (know === "混合运算（脱式计算）") { return genGrade4MixedOperation(); }
+            return "";
+        }
+
+        function genDivisionQuestion(know, type) {
+            // 全部采用“正向构造”：先确定除数与商（或余数范围），再算出被除数，
+            // 从根本上保证被除数一定大于除数，杜绝“小数除以大数”的情况
+            if (know === "两位数除以两位数（整除）") {
+                let divisor = rand(10, 99);
+                let maxQuotient = Math.floor(99 / divisor);
+                if (maxQuotient < 1) maxQuotient = 1;
+                let quotient = rand(1, maxQuotient);
+                let dividend = divisor * quotient;
+                return `${dividend}÷${divisor}=`;
+            }
+            if (know === "三位数除以两位数（整除）") {
+                let divisor = rand(10, 99);
+                let minQuotient = Math.ceil(100 / divisor);
+                let maxQuotient = Math.floor(999 / divisor);
+                if (minQuotient > maxQuotient) minQuotient = maxQuotient;
+                if (minQuotient < 1) minQuotient = 1;
+                let quotient = rand(minQuotient, maxQuotient);
+                let dividend = divisor * quotient;
+                return `${dividend}÷${divisor}=`;
+            }
+            if (know === "两位数除以两位数（有余数）") {
+                let divisor = rand(10, 50); // 保证两位数被除数仍能容下最大余数
+                let maxQuotient = Math.floor((99 - (divisor - 1)) / divisor);
+                if (maxQuotient < 1) maxQuotient = 1;
+                let quotient = rand(1, maxQuotient);
+                let remainder = rand(1, divisor - 1);
+                let dividend = divisor * quotient + remainder;
+                if (dividend > 99) dividend = 99;
+                if (dividend < 10) dividend = 10 + remainder;
+                return `${dividend}÷${divisor}=`;
+            }
+            if (know === "三位数除以两位数（有余数）") {
+                let divisor = rand(10, 99);
+                let minQuotient = Math.ceil(100 / divisor);
+                let maxQuotient = Math.floor((999 - (divisor - 1)) / divisor);
+                if (minQuotient > maxQuotient) minQuotient = maxQuotient;
+                if (minQuotient < 1) minQuotient = 1;
+                let quotient = rand(minQuotient, maxQuotient);
+                let remainder = rand(1, divisor - 1);
+                let dividend = divisor * quotient + remainder;
+                if (dividend > 999) dividend = 999;
+                if (dividend < 100) dividend = 100 + remainder;
+                return `${dividend}÷${divisor}=`;
+            }
+            return "";
+        }
+
+        function genSimpleOperation() {
+            let pattern = rand(0, 9);
+            if (pattern === 0) { let a = rand(2, 20); let b = rand(2, 20); let c = rand(2, 20); return `${a} × ${b} × ${c} =`; }
+            if (pattern === 1) { let a = rand(2, 20); return `25 × ${a} × 4 =`; }
+            if (pattern === 2) { let a = rand(2, 20); return `125 × ${a} × 8 =`; }
+            if (pattern === 3) { let a = rand(10, 80); let b = rand(10, 80); let c = rand(2, 9); return `(${a} + ${b}) × ${c} =`; }
+            if (pattern === 4) { let a = rand(10, 80); let b = rand(10, 80); let c = rand(2, 9); return `${a} × ${c} + ${b} × ${c} =`; }
+            if (pattern === 5) { let a = rand(2, 9); let b = rand(10, 80); let c = rand(10, 80); return `${a} × (${b} + ${c}) =`; }
+            if (pattern === 6) { let a = rand(200, 800); let b = rand(20, 150); let c = rand(20, 150); if (b + c > a) { b = rand(20, 100); c = rand(20, 100); } return `${a} - ${b} - ${c} =`; }
+            if (pattern === 7) { let b = rand(2, 9); let c = rand(2, 9); let product = b * c; let a = product * rand(2, 20); if (a > 1000) a = product * rand(2, 10); return `${a} ÷ ${b} ÷ ${c} =`; }
+            if (pattern === 8) { let a = rand(10, 99); return `${a} × 99 =`; }
+            if (pattern === 9) { let a = rand(10, 99); return `${a} × 101 =`; }
+            return "";
+        }
+
+        function genGrade4DownQuestion(know, type) {
+            if (know === "两位数除以两位数（整除）" || know === "三位数除以两位数（整除）" ||
+                know === "两位数除以两位数（有余数）" || know === "三位数除以两位数（有余数）") { return genDivisionQuestion(know, type); }
+            if (know === "简便运算") { return genSimpleOperation(); }
+            return "";
+        }
+
+        function genGrade5UpQuestion(know, type) {
+            if (know === "小数乘整数") { let a = rand(10, 990) / 10; let b = rand(2, 9); return `${a.toFixed(1)} × ${b} =`; }
+            if (know === "小数乘小数") { let a = rand(10, 990) / 10; let b = rand(10, 990) / 10; return `${a.toFixed(1)} × ${b.toFixed(1)} =`; }
+            if (know === "小数除以小数") { let divisor = rand(11, 99) / 10; let quotient = rand(2, 20); let dividend = divisor * quotient; if (dividend > 99.9) dividend = divisor * rand(2, 10); return `${dividend.toFixed(1)} ÷ ${divisor.toFixed(1)} =`; }
+            if (know === "整数除以小数") { let choices = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5]; let divisor = choices[rand(0, choices.length - 1)]; let quotient = rand(2, 20); let dividend = divisor * quotient; if (dividend > 100) dividend = divisor * rand(2, 10); return `${Math.round(dividend)} ÷ ${divisor.toFixed(1)} =`; }
+            if (know === "加减法方程") { let type = rand(0, 2); if (type === 0) { let a = rand(1, 50); let b = rand(a + 1, 100); return `x + ${a} = ${b}`; } else if (type === 1) { let a = rand(1, 50); let b = rand(1, 50); return `x - ${a} = ${b}`; } else { let a = rand(20, 80); let b = rand(1, a - 1); return `${a} - x = ${b}`; } }
+            if (know === "乘除法方程") { let type = rand(0, 2); if (type === 0) { let a = rand(2, 9); let b = a * rand(2, 12); if (b > 100) { a = rand(2, 5); b = a * rand(2, 10); } return `${a} x = ${b}`; } else if (type === 1) { let a = rand(2, 9); let b = rand(2, 12); return `x ÷ ${a} = ${b}`; } else { let b = rand(2, 9); let a = b * rand(2, 10); if (a > 100) a = b * rand(2, 8); return `${a} ÷ x = ${b}`; } }
+            if (know === "加减两步方程") { let type = rand(0, 1); if (type === 0) { let a = rand(2, 5); let b = rand(1, 20); let x = rand(2, 12); let c = a * x + b; if (c > 100) { a = rand(2, 3); x = rand(2, 10); c = a * x + b; } return `${a} x + ${b} = ${c}`; } else { let a = rand(2, 5); let b = rand(1, 20); let x = rand(2, 12); let c = a * x - b; if (c < 1 || c > 100) { a = rand(2, 3); x = rand(3, 10); c = a * x - b; if (c < 1) c = a * x - b / 2; } return `${a} x - ${b} = ${c}`; } }
+            if (know === "乘除两步方程") { let type = rand(0, 1); if (type === 0) { let a = rand(2, 5); let b = rand(2, 5); let x = rand(2, 12); let c = (a * x) / b; while ((a * x) % b !== 0) { x = rand(2, 12); } c = (a * x) / b; if (c > 30) { a = rand(2, 3); b = rand(2, 3); x = rand(2, 10); while ((a * x) % b !== 0) x++; c = (a * x) / b; } return `${a} x ÷ ${b} = ${c}`; } else { let a = rand(2, 5); let b = rand(2, 5); let x = rand(2, 20); while (x % a !== 0) { x = rand(2, 20); } let c = (x / a) * b; if (c > 30) { a = rand(2, 3); x = a * rand(2, 10); c = (x / a) * b; } return `x ÷ ${a} × ${b} = ${c}`; } }
+            if (know === "多x的方程") { let type = rand(0, 1); if (type === 0) { let a = rand(2, 5); let b = rand(2, 5); let x = rand(2, 12); let c = (a + b) * x; if (c > 100) { a = rand(2, 3); b = rand(2, 3); x = rand(2, 8); c = (a + b) * x; } return `${a} x + ${b} x = ${c}`; } else { let a = rand(3, 6); let b = rand(1, a - 1); let x = rand(2, 12); let c = (a - b) * x; if (c > 100) { a = rand(3, 4); b = rand(1, a - 1); x = rand(2, 8); c = (a - b) * x; } return `${a} x - ${b} x = ${c}`; } }
+            if (know === "两边都有x的方程") { let type = rand(0, 1); if (type === 0) { let a = rand(2, 5); let c = rand(a + 1, a + 3); let x = rand(2, 12); let b = rand(1, 20); let d = a * x + b - c * x; if (d < 1 || d > 50) { a = rand(2, 3); c = a + 1; x = rand(3, 8); b = rand(5, 15); d = a * x + b - c * x; if (d < 1) d = 5; } return `${a} x + ${b} = ${c} x + ${d}`; } else { let a = rand(2, 5); let c = rand(a + 1, a + 3); let x = rand(3, 12); let d = rand(1, 20); let b = c * x - d - a * x; if (b < 1 || b > 50) { a = rand(2, 3); c = a + 1; x = rand(4, 8); d = rand(5, 15); b = c * x - d - a * x; if (b < 1) b = 5; } return `${a} x + ${b} = ${c} x - ${d}`; } }
+            return "";
+        }
+
+        function genGrade5DownQuestion(know, type) {
+            if (know === "因数与倍数") { let sub = rand(0, 2); if (sub === 0) { let num = rand(12, 100); return `${num} 的因数有哪些：______`; } else if (sub === 1) { let base = rand(2, 12); return `写出 ${base} 的5个倍数：______`; } else { let even = rand(6, 50) * 2; return `${even} = ______ + ______（填质数）`; } }
+            if (know === "同分母分数加减") { let fm = rand(3, 12); let fz1 = rand(1, fm - 1); let fz2 = rand(1, fm - fz1); let op = rand(0, 1) ? '+' : '-'; if (op === '-') { fz1 = rand(fz2 + 1, fm - 1); fz2 = rand(1, fz1 - 1); } return `${fz1}/${fm} ${op} ${fz2}/${fm} =`; }
+            if (know === "异分母分数加减") { let fm1 = rand(2, 8); let fm2 = rand(2, 8); while (fm1 === fm2) fm2 = rand(2, 8); let fz1 = rand(1, fm1 - 1); let fz2 = rand(1, fm2 - 1); let op = rand(0, 1) ? '+' : '-'; if (op === '-') { if (fz1 / fm1 < fz2 / fm2) { let t = fz1; fz1 = fz2; fz2 = t; let tf = fm1; fm1 = fm2; fm2 = tf; } } return `${fz1}/${fm1} ${op} ${fz2}/${fm2} =`; }
+            if (know === "分数比较大小") { let fm1 = rand(2, 12); let fm2 = rand(2, 12); let fz1 = rand(1, fm1 - 1); let fz2 = rand(1, fm2 - 1); return `${fz1}/${fm1} ${getCompareSymbol()} ${fz2}/${fm2}`; }
+            if (know === "多位数乘法") { let variant = rand(0, 2); if (variant === 0) { let a = rand(10, 99); let b = rand(2, 9); return `${a} × ${b} =`; } else if (variant === 1) { let a = rand(100, 999); let b = rand(2, 9); return `${a} × ${b} =`; } else { let a = rand(10, 99); let b = rand(10, 99); return `${a} × ${b} =`; } }
+            if (know === "多位数除法") { let variant = rand(0, 2); if (variant === 0) { let divisor = rand(2, 9); let dividend = rand(10, 99); return `${dividend} ÷ ${divisor} =`; } else if (variant === 1) { let divisor = rand(2, 9); let dividend = rand(100, 999); return `${dividend} ÷ ${divisor} =`; } else { let divisor = rand(10, 99); let dividend = rand(100, 999); return `${dividend} ÷ ${divisor} =`; } }
+            return "";
+        }
+
+        function randFraction(denLimit = 12) { let den = rand(2, denLimit); let num = rand(1, den - 1); return { num, den }; }
+        function randDecimal() { return (rand(1, 9)) / 10; }
+        function formatNegNum(num, needParen = true) { if (num < 0 && needParen) return `(${num})`; return num.toString(); }
+
+        function genGrade6UpQuestion(know, type) {
+            if (know === "分数乘分数") { let f1 = randFraction(10); let f2 = randFraction(10); return `${f1.num}/${f1.den} × ${f2.num}/${f2.den} =`; }
+            if (know === "整数乘分数") { let int = rand(2, 12); let f = randFraction(10); return `${int} × ${f.num}/${f.den} =`; }
+            if (know === "小数乘分数") { let dec = randDecimal(); let f = randFraction(10); return `${dec} × ${f.num}/${f.den} =`; }
+            if (know === "分数除以分数") { let f1 = randFraction(10); let f2 = randFraction(10); return `${f1.num}/${f1.den} ÷ ${f2.num}/${f2.den} =`; }
+            if (know === "整数除以分数") { let int = rand(2, 12); let f = randFraction(10); return `${int} ÷ ${f.num}/${f.den} =`; }
+            if (know === "分数除以整数") { let f = randFraction(10); let int = rand(2, 12); return `${f.num}/${f.den} ÷ ${int} =`; }
+            if (know === "分数乘加乘减") { let f1 = randFraction(8); let f2 = randFraction(8); let op = rand(0, 1) ? '+' : '-'; let int = rand(2, 8); return `${f1.num}/${f1.den} × ${int} ${op} ${f2.num}/${f2.den} =`; }
+            if (know === "分数除加除减") { let f1 = randFraction(8); let f2 = randFraction(8); let op = rand(0, 1) ? '+' : '-'; let int = rand(2, 8); return `${f1.num}/${f1.den} ÷ ${int} ${op} ${f2.num}/${f2.den} =`; }
+            if (know === "分数连乘连除") { let pattern = rand(0, 2); if (pattern === 0) { let f1 = randFraction(6); let f2 = randFraction(6); let f3 = randFraction(6); return `${f1.num}/${f1.den} × ${f2.num}/${f2.den} × ${f3.num}/${f3.den} =`; } else if (pattern === 1) { let f1 = randFraction(6); let f2 = randFraction(6); let f3 = randFraction(6); return `${f1.num}/${f1.den} ÷ ${f2.num}/${f2.den} ÷ ${f3.num}/${f3.den} =`; } else { let f1 = randFraction(6); let f2 = randFraction(6); let f3 = randFraction(6); return `${f1.num}/${f1.den} × ${f2.num}/${f2.den} ÷ ${f3.num}/${f3.den} =`; } }
+            if (know === "百分数与小数的互化") { let mode = rand(0, 1); if (mode === 0) { let dec = randDecimal(); return `${dec} = ______%`; } else { let percent = rand(10, 90); return `${percent}% = ______`; } }
+            if (know === "百分数与分数的互化") { let mode = rand(0, 1); if (mode === 0) { let percent = rand(10, 90); return `${percent}% = ______`; } else { let f = randFraction(20); return `${f.num}/${f.den} = ______%`; } }
+            if (know === "3.14乘整数") { let int = rand(1, 100); return `3.14 × ${int} =`; }
+            if (know === "负数计算") { let a = rand(-20, 20); let b = rand(-20, 20); let op = rand(0, 1) ? '+' : '-'; let left = (a < 0) ? `(${a})` : a; let right = (op === '+' && b < 0) ? `(${b})` : ((op === '-' && b < 0) ? `(${b})` : b); if (op === '+') return `${left} + ${right} =`; else return `${left} - ${right} =`; }
+            return "";
+        }
+
+        function genGrade6DownQuestion(know, type) {
+            if (know === "整数乘法") { let variant = rand(0, 1); if (variant === 0) { let a = rand(10, 99); let b = rand(10, 99); return `${a} × ${b} =`; } else { let a = rand(100, 999); let b = rand(10, 99); return `${a} × ${b} =`; } }
+            if (know === "整数除法") { let variant = rand(0, 1); if (variant === 0) { let divisor = rand(10, 99); let quotient = rand(2, 20); let dividend = divisor * quotient; if (dividend < 100) dividend = divisor * (quotient + 5); return `${dividend} ÷ ${divisor} =`; } else { let divisor = rand(10, 99); let dividend = rand(100, 999); return `${dividend} ÷ ${divisor} =`; } }
+            if (know === "小数乘法") { let variant = rand(0, 1); if (variant === 0) { let a = rand(10, 990) / 10; let b = rand(10, 990) / 10; return `${a.toFixed(1)} × ${b.toFixed(1)} =`; } else { let a = rand(10, 990) / 10; let b = rand(2, 9); return `${a.toFixed(1)} × ${b} =`; } }
+            if (know === "小数除法") { let variant = rand(0, 1); if (variant === 0) { let divisor = rand(11, 99) / 10; let quotient = rand(2, 20); let dividend = divisor * quotient; if (dividend > 99.9) dividend = divisor * rand(2, 10); return `${dividend.toFixed(1)} ÷ ${divisor.toFixed(1)} =`; } else { let choices = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5]; let divisor = choices[rand(0, choices.length - 1)]; let quotient = rand(2, 20); let dividend = divisor * quotient; if (dividend > 100) dividend = divisor * rand(2, 10); return `${Math.round(dividend)} ÷ ${divisor.toFixed(1)} =`; } }
+            if (know === "分数加减法") { let op = rand(0, 1) ? '+' : '-'; if (op === '+') { let f1 = randFraction(12); let f2 = randFraction(12); return `${f1.num}/${f1.den} + ${f2.num}/${f2.den} =`; } else { let f1 = randFraction(12); let f2 = randFraction(12); let val1 = f1.num / f1.den; let val2 = f2.num / f2.den; if (val1 < val2) { let t = f1; f1 = f2; f2 = t; } return `${f1.num}/${f1.den} - ${f2.num}/${f2.den} =`; } }
+            if (know === "分数乘除法") { let op = rand(0, 1) ? '×' : '÷'; let f1 = randFraction(12); let f2 = randFraction(12); if (op === '÷') { return `${f1.num}/${f1.den} ÷ ${f2.num}/${f2.den} =`; } else { return `${f1.num}/${f1.den} × ${f2.num}/${f2.den} =`; } }
+            if (know === "四则混合运算") { let pattern = rand(0, 3); if (pattern === 0) { let a = rand(10, 99); let b = rand(2, 9); let c = rand(10, 99); return `${a} + ${b} × ${c} =`; } else if (pattern === 1) { let a = rand(10, 99); let b = rand(2, 9); let c = rand(10, 99); return `(${a} + ${b}) × ${c} =`; } else if (pattern === 2) { let a = rand(10, 99); let b = rand(2, 9); let c = rand(10, 99); let d = rand(2, 9); return `${a} ÷ ${b} + ${c} × ${d} =`; } else { let f1 = randFraction(8); let f2 = randFraction(8); let int = rand(2, 9); return `${f1.num}/${f1.den} × ${int} - ${f2.num}/${f2.den} =`; } }
+            return "";
+        }
+
+        // ========== 统一出题入口（完整保持原样） ==========
+        function generateQuestionByKnow(grade, know, type = "口算") {
+            if (know === "10000以内比大小" && type !== "比大小") { let a = rand(100, 9999), b = rand(100, 9999); return `${a} ${getCompareSymbol()} ${b}`; }
+            if (know === "同分母分数比大小") { let fm = rand(4, 9), fz1 = rand(1, fm - 1), fz2 = rand(1, fm - 1); return `${fz1}/${fm} ${getCompareSymbol()} ${fz2}/${fm}`; }
+            if (type === "大数读写") { return genGrade4UpQuestion(know, type); }
+            if (type === "列竖式计算") {
+                if (grade === 1 && knowledgeDB["1-up"] && knowledgeDB["1-up"].list.includes(know)) { return genGrade1UpVerticalQuestion(know); }
+                if (grade === 1 && knowledgeDB["1-down"] && knowledgeDB["1-down"].list.includes(know)) { return genGrade1DownQuestion(know, "列竖式计算"); }
+                if (grade === 2 && knowledgeDB["2-up"] && knowledgeDB["2-up"].list.includes(know)) { return genGrade2UpVerticalQuestion(know); }
+                if (grade === 2) {
+                    if (know.includes("有余数除法")) { let d = rand(2, 9); let q = rand(2, 12); let r = rand(1, d - 1); let dividend = d * q + r; if (dividend > 100) dividend = d * rand(2, 10) + r; if (dividend > 100) dividend = 50 + r; return `${dividend}÷${d}=`; }
+                    if (know.includes("1000以内加减法")) { let op = rand(0, 1); if (op === 0) return `${rand(100,500)}+${rand(100,500)}=`; else { let a = rand(200, 999); let b = rand(100, a - 1); return `${a}-${b}=`; } }
+                    if (know.includes("两位数除以一位数(整除)")) { let d = rand(2, 9), q = rand(2, 12); return `${d*q}÷${d}=`; }
+                    return `${rand(10,89)}+${rand(1,9)}=`;
+                }
+                if (grade === 3 && (know === "两位数乘一位数" || know === "三位数乘一位数" || know === "中间有0的乘法" || know === "末尾有0的乘法")) { return genMultiplicationQuestion(know, type); }
+                if (grade === 3 && (know === "被除数中间有0的除法" || know === "被除数末尾有0的除法" || know === "两位数除一位数" || know === "三位数除一位数")) { return genGrade3DownQuestion(know, type); }
+                if (grade === 4 && (know === "两位数乘两位数" || know === "三位数乘两位数")) { return genGrade4UpQuestion(know, type); }
+                if (grade === 4 && (know === "两位数除以两位数（整除）" || know === "三位数除以两位数（整除）" || know === "两位数除以两位数（有余数）" || know === "三位数除以两位数（有余数）")) { return genGrade4DownQuestion(know, type); }
+                if (grade === 5 && (know === "小数乘整数" || know === "小数乘小数" || know === "小数除以小数" || know === "整数除以小数")) { return genGrade5UpQuestion(know, type); }
+                if (grade === 5 && (know === "多位数乘法" || know === "多位数除法")) { return genGrade5DownQuestion(know, type); }
+                if (grade === 6 && (know === "整数乘法" || know === "整数除法" || know === "小数乘法" || know === "小数除法")) { return genGrade6DownQuestion(know, type); }
+                if (grade >= 3) { return `${rand(100,999)}×${rand(10,99)}=`; }
+            }
+            if (type === "脱式计算") {
+                if (grade === 3 && (know === "混合运算(无括号)" || know === "混合运算(有括号)")) {
+                    if (know === "混合运算(无括号)") { return genMixedNoParen3(); }
+                    if (know === "混合运算(有括号)") { let a = rand(2, 9), b = rand(2, 9), c = rand(2, 9); return `(${a}+${b})×${c}=`; }
+                }
+                if (grade === 3 && know === "连乘连除") { return genGrade3DownQuestion(know, type); }
+                if (grade === 4 && know === "混合运算（脱式计算）") { return genGrade4MixedOperation(); }
+                if (grade === 4 && know === "简便运算") { return genSimpleOperation(); }
+                if (grade === 6 && (know === "分数乘加乘减" || know === "分数除加除减" || know === "分数连乘连除" || know === "四则混合运算")) {
+                    if (know === "四则混合运算") return genGrade6DownQuestion(know, type);
+                    else return genGrade6UpQuestion(know, type);
+                }
+            }
+            if (type === "解方程") {
+                if (grade === 5 && (know === "加减法方程" || know === "乘除法方程" || know === "加减两步方程" || know === "乘除两步方程" || know === "多x的方程" || know === "两边都有x的方程")) { return genGrade5UpQuestion(know, type); }
+            }
+            // 一年级上册
+            if (grade === 1 && knowledgeDB["1-up"] && knowledgeDB["1-up"].list.includes(know)) {
+                if (know === "5以内加减法") { if (rand(0, 1)) { let a = rand(1, 4); let b = rand(1, 5 - a); return `${a}+${b}=`; } else { let a = rand(2, 5); let b = rand(1, a - 1); return `${a}-${b}=`; } }
+                if (know === "6~10加减法") { if (rand(0, 1)) { let sum = rand(6, 10); let a = rand(1, sum - 1); return `${a}+${sum-a}=`; } else { let a = rand(6, 10); return `${a}-${rand(1,a-1)}=`; } }
+                if (know === "20以内不进位加法") { let a = rand(10, 19), b = rand(1, 9); while ((a % 10 + b) >= 10) a = rand(10, 19); return `${a}+${b}=`; }
+                if (know === "20以内进位加法") { let a = rand(9, 18), b = rand(2, 9); while ((a % 10 + b) < 10) a = rand(9, 18); return `${a}+${b}=`; }
+                if (know === "十几减几(退位)") { let a = rand(11, 19), b = rand(2, 9); while ((a % 10) >= b) a = rand(11, 19); return `${a}-${b}=`; }
+                if (know === "括号填数(加法)") { let c = rand(5, 20), b = rand(1, c - 1); return `______ + ${b} = ${c}`; }
+                if (know === "括号填数(减法)") { let a = rand(5, 20), c = rand(1, a - 1); return `${a} - ______ = ${c}`; }
+            }
+            if (grade === 1 && knowledgeDB["1-down"] && knowledgeDB["1-down"].list.includes(know)) { return genGrade1DownQuestion(know, "口算"); }
+            if (grade === 2 && knowledgeDB["2-up"] && knowledgeDB["2-up"].list.includes(know)) {
+                if (know === "1~6乘法口诀") return `${rand(1,6)}×${rand(1,6)}=`;
+                if (know === "1~6除法") { let b = rand(1, 6); return `${b*rand(1,6)}÷${b}=`; }
+                if (know === "7~9乘法口诀") return `${rand(7,9)}×${rand(1,9)}=`;
+                if (know === "7~9除法") { let b = rand(7, 9); return `${b*rand(1,9)}÷${b}=`; }
+            }
+            if (grade === 2 && knowledgeDB["2-down"] && knowledgeDB["2-down"].list.includes(know)) {
+                if (know === "两位数除以一位数(整除)") { let d = rand(2, 9), q = rand(2, 9); return `${d*q}÷${d}=`; }
+                if (know === "有余数除法") { let d = rand(2, 9); let q = rand(2, 12); let r = rand(1, d - 1); let dividend = d * q + r; if (dividend > 100) dividend = d * rand(2, 10) + r; if (dividend > 100) dividend = 70 + r; return `${dividend}÷${d}=`; }
+                if (know === "1000以内加减法") { if (rand(0, 1)) { return `${rand(100,600)}+${rand(50,400)}=`; } else { let a = rand(200, 999); let b = rand(100, a - 1); return `${a}-${b}=`; } }
+                if (know === "10000以内比大小") { let a = rand(100, 9999), b = rand(100, 9999); return `${a} ${getCompareSymbol()} ${b}`; }
+            }
+            if (grade === 3 && knowledgeDB["3-up"] && knowledgeDB["3-up"].list.includes(know)) {
+                if (know === "混合运算(无括号)") { return genMixedNoParen3(); }
+                if (know === "混合运算(有括号)") { let a = rand(2, 9), b = rand(2, 9), c = rand(2, 9); return `(${a}+${b})×${c}=`; }
+                if (know === "长度单位换算") { let val = rand(2, 9) * 10; return rand(0, 1) ? `${val}cm = ______ mm` : `${rand(1,5)}m = ______ cm`; }
+                if (know === "两位数乘一位数" || know === "三位数乘一位数" || know === "中间有0的乘法" || know === "末尾有0的乘法") { return genMultiplicationQuestion(know, type); }
+                if (know === "多位数乘一位数的估算") { let a = rand(100, 999); let b = rand(2, 9); return `${a} × ${b} ≈`; }
+                if (know === "同分母分数加减") { let fm = rand(3, 8); let op = rand(0, 1) ? "+" : "-"; let fz1, fz2; if (op === '+') { fz1 = rand(1, fm - 1); fz2 = rand(1, fm - fz1); } else { fz1 = rand(2, fm - 1); fz2 = rand(1, fz1 - 1); } return `${fz1}/${fm} ${op} ${fz2}/${fm} =`; }
+                if (know === "同分母分数比大小") { let fm = rand(4, 9), fz1 = rand(1, fm - 1), fz2 = rand(1, fm - 1); return `${fz1}/${fm} ${getCompareSymbol()} ${fz2}/${fm}`; }
+            }
+            if (grade === 3 && knowledgeDB["3-down"] && knowledgeDB["3-down"].list.includes(know)) { return genGrade3DownQuestion(know, type); }
+            if (grade === 4 && knowledgeDB["4-up"] && knowledgeDB["4-up"].list.includes(know)) {
+                if (know === "两位数乘两位数" || know === "三位数乘两位数" || know === "求近似数") { return genGrade4UpQuestion(know, type); }
+            }
+            if (grade === 4 && knowledgeDB["4-down"] && knowledgeDB["4-down"].list.includes(know)) {
+                if (know !== "简便运算") { return genGrade4DownQuestion(know, type); }
+            }
+            if (grade === 5 && knowledgeDB["5-up"] && knowledgeDB["5-up"].list.includes(know)) {
+                if (know !== "加减法方程" && know !== "乘除法方程" && know !== "加减两步方程" && know !== "乘除两步方程" && know !== "多x的方程" && know !== "两边都有x的方程") { return genGrade5UpQuestion(know, type); }
+            }
+            if (grade === 5 && knowledgeDB["5-down"] && knowledgeDB["5-down"].list.includes(know)) { return genGrade5DownQuestion(know, type); }
+            if (grade === 6 && knowledgeDB["6-up"] && knowledgeDB["6-up"].list.includes(know)) { return genGrade6UpQuestion(know, type); }
+            if (grade === 6 && knowledgeDB["6-down"] && knowledgeDB["6-down"].list.includes(know)) { return genGrade6DownQuestion(know, type); }
+            // 兜底
+            if (know === "混合运算(无括号)") { return genMixedNoParen3(); }
+            if (know === "混合运算(有括号)") { let a = rand(2, 9), b = rand(2, 9), c = rand(2, 9); return `(${a}+${b})×${c}=`; }
+            if (know === "长度单位换算") { let val = rand(2, 9) * 10; return rand(0, 1) ? `${val}cm = ______ mm` : `${rand(1,5)}m = ______ cm`; }
+            if (know === "多位数乘一位数") { return `${rand(100,999)}×${rand(2,9)}=`; }
+            if (know === "同分母分数加减") { let fm = rand(3, 8), fz1 = rand(1, fm - 1), fz2 = rand(1, fm - fz1); return `${fz1}/${fm} ${rand(0,1)?"+":"-"} ${fz2}/${fm} =`; }
+            if (know === "同分母分数比大小") { let fm = rand(4, 9), fz1 = rand(1, fm - 1), fz2 = rand(1, fm - 1); return `${fz1}/${fm} ${getCompareSymbol()} ${fz2}/${fm}`; }
+            if (know === "两位数除一位数") { let d = rand(2, 9), sh = rand(4, 12); return `${d*sh}÷${d}=`; }
+            if (know === "三位数除一位数") { let d = rand(2, 9), sh = rand(10, 40); return `${d*sh}÷${d}=`; }
+            if (know === "小数加减法") { let a = rand(10, 99) / 10, b = rand(10, 99) / 10; if (a < b) { let t = a; a = b; b = t; } return rand(0, 1) ? `${a.toFixed(1)}+${b.toFixed(1)}=` : `${a.toFixed(1)}-${b.toFixed(1)}=`; }
+            if (know === "小数比大小") { let a = rand(10, 99) / 10, b = rand(10, 99) / 10; return `${a.toFixed(1)} ${getCompareSymbol()} ${b.toFixed(1)}`; }
+            if (know === "连乘连除") { return `${rand(2,10)}×${rand(2,10)}÷${rand(2,10)}=`; }
+            if (know === "大数读写") { return genSingleBigNumberQuestion(); }
+            if (know === "两位数乘两位数") { return `${rand(10,99)}×${rand(10,99)}=`; }
+            if (know === "三位数乘两位数") { return `${rand(100,999)}×${rand(10,99)}=`; }
+            if (know === "求近似数") { let num = rand(10000, 9999999); return `${num} ≈ ______ 万`; }
+            if (know === "混合运算（脱式计算）") { return genGrade4MixedOperation(); }
+            if (know === "两位数除以两位数（整除）" || know === "三位数除以两位数（整除）" || know === "两位数除以两位数（有余数）" || know === "三位数除以两位数（有余数）") { return genDivisionQuestion(know, "口算"); }
+            if (know === "简便运算") { return genSimpleOperation(); }
+            if (know === "小数乘整数") { let a = rand(10, 990) / 10; let b = rand(2, 9); return `${a.toFixed(1)}×${b}=`; }
+            if (know === "小数乘小数") { let a = rand(10, 990) / 10; let b = rand(10, 990) / 10; return `${a.toFixed(1)}×${b.toFixed(1)}=`; }
+            if (know === "小数除以小数") { let d = rand(11, 99) / 10; let q = rand(2, 20); let div = d * q; if (div > 100) div = d * rand(2, 10); return `${div.toFixed(1)}÷${d.toFixed(1)}=`; }
+            if (know === "整数除以小数") { let choices = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5]; let d = choices[rand(0, choices.length - 1)]; let q = rand(2, 20); let div = Math.round(d * q); if (div > 100) div = Math.round(d * rand(2, 10)); return `${div}÷${d.toFixed(1)}=`; }
+            if (know === "加减法方程") { let a = rand(1, 50); let b = rand(a + 1, 100); return `x + ${a} = ${b}`; }
+            if (know === "乘除法方程") { let a = rand(2, 9); let b = a * rand(2, 12); if (b > 100) { a = rand(2, 5); b = a * rand(2, 10); } return `${a} x = ${b}`; }
+            if (know === "加减两步方程") { let a = rand(2, 5); let b = rand(1, 20); let x = rand(2, 12); let c = a * x + b; if (c > 100) { a = rand(2, 3); x = rand(2, 8); c = a * x + b; } return `${a} x + ${b} = ${c}`; }
+            if (know === "乘除两步方程") { let a = rand(2, 5); let b = rand(2, 5); let x = rand(2, 12); while ((a * x) % b !== 0) x++; let c = (a * x) / b; if (c > 30) { a = rand(2, 3); b = rand(2, 3); x = rand(2, 10); while ((a * x) % b !== 0) x++; c = (a * x) / b; } return `${a} x ÷ ${b} = ${c}`; }
+            if (know === "多x的方程") { let a = rand(2, 5); let b = rand(2, 5); let x = rand(2, 12); let c = (a + b) * x; if (c > 100) { a = rand(2, 3); b = rand(2, 3); x = rand(2, 8); c = (a + b) * x; } return `${a} x + ${b} x = ${c}`; }
+            if (know === "两边都有x的方程") { let a = rand(2, 5); let c = rand(a + 1, a + 3); let x = rand(3, 12); let b = rand(1, 20); let d = a * x + b - c * x; if (d < 1 || d > 50) { a = rand(2, 3); c = a + 1; x = rand(3, 8); b = rand(5, 15); d = a * x + b - c * x; if (d < 1) d = 5; } return `${a} x + ${b} = ${c} x + ${d}`; }
+            if (know === "因数与倍数") { let num = rand(12, 100); return `${num} 的因数有哪些：______`; }
+            if (know === "同分母分数加减") { let fm = rand(3, 8), fz1 = rand(1, fm - 1), fz2 = rand(1, fm - fz1); return `${fz1}/${fm} + ${fz2}/${fm} =`; }
+            if (know === "异分母分数加减") { let fm1 = rand(2, 6), fm2 = rand(2, 6); while (fm1 === fm2) fm2 = rand(2, 6); let fz1 = rand(1, fm1 - 1), fz2 = rand(1, fm2 - 1); return `${fz1}/${fm1} + ${fz2}/${fm2} =`; }
+            if (know === "分数比较大小") { let fm1 = rand(2, 8), fm2 = rand(2, 8), fz1 = rand(1, fm1 - 1), fz2 = rand(1, fm2 - 1); return `${fz1}/${fm1} ${getCompareSymbol()} ${fz2}/${fm2}`; }
+            if (know === "多位数乘法") { let a = rand(10, 99), b = rand(10, 99); return `${a}×${b}=`; }
+            if (know === "多位数除法") { let d = rand(2, 9), dividend = rand(100, 999); return `${dividend}÷${d}=`; }
+            if (know === "分数乘分数") { let f1 = randFraction(8), f2 = randFraction(8); return `${f1.num}/${f1.den} × ${f2.num}/${f2.den} =`; }
+            if (know === "整数乘分数") { let int = rand(2, 12); let f = randFraction(8); return `${int} × ${f.num}/${f.den} =`; }
+            if (know === "小数乘分数") { let dec = randDecimal(); let f = randFraction(8); return `${dec} × ${f.num}/${f.den} =`; }
+            if (know === "分数除以分数") { let f1 = randFraction(8), f2 = randFraction(8); return `${f1.num}/${f1.den} ÷ ${f2.num}/${f2.den} =`; }
+            if (know === "整数除以分数") { let int = rand(2, 12); let f = randFraction(8); return `${int} ÷ ${f.num}/${f.den} =`; }
+            if (know === "分数除以整数") { let f = randFraction(8); let int = rand(2, 12); return `${f.num}/${f.den} ÷ ${int} =`; }
+            if (know === "分数乘加乘减") { let f1 = randFraction(6), f2 = randFraction(6); let op = rand(0, 1) ? '+' : '-'; let int = rand(2, 6); return `${f1.num}/${f1.den} × ${int} ${op} ${f2.num}/${f2.den} =`; }
+            if (know === "分数除加除减") { let f1 = randFraction(6), f2 = randFraction(6); let op = rand(0, 1) ? '+' : '-'; let int = rand(2, 6); return `${f1.num}/${f1.den} ÷ ${int} ${op} ${f2.num}/${f2.den} =`; }
+            if (know === "分数连乘连除") { let f1 = randFraction(5), f2 = randFraction(5), f3 = randFraction(5); return `${f1.num}/${f1.den} × ${f2.num}/${f2.den} × ${f3.num}/${f3.den} =`; }
+            if (know === "百分数与小数的互化") { let dec = randDecimal(); return `${dec} = ______%`; }
+            if (know === "百分数与分数的互化") { let percent = rand(10, 90); return `${percent}% = ______`; }
+            if (know === "3.14乘整数") { let int = rand(1, 100); return `3.14 × ${int} =`; }
+            if (know === "负数计算") { let a = rand(-20, 20); let b = rand(-20, 20); let op = rand(0, 1) ? '+' : '-'; let left = (a < 0) ? `(${a})` : a; let right = (op === '+' && b < 0) ? `(${b})` : ((op === '-' && b < 0) ? `(${b})` : b); if (op === '+') return `${left} + ${right} =`; else return `${left} - ${right} =`; }
+            if (know === "整数乘法") { let a = rand(10, 99), b = rand(10, 99); return `${a}×${b}=`; }
+            if (know === "整数除法") { let d = rand(10, 99), dividend = rand(100, 999); return `${dividend}÷${d}=`; }
+            if (know === "小数乘法") { let a = rand(10, 990) / 10, b = rand(10, 990) / 10; return `${a.toFixed(1)}×${b.toFixed(1)}=`; }
+            if (know === "小数除法") { let d = rand(11, 99) / 10, div = rand(100, 999) / 10; return `${div.toFixed(1)}÷${d.toFixed(1)}=`; }
+            if (know === "分数加减法") { let f1 = randFraction(8), f2 = randFraction(8); return `${f1.num}/${f1.den} + ${f2.num}/${f2.den} =`; }
+            if (know === "分数乘除法") { let f1 = randFraction(8), f2 = randFraction(8); return `${f1.num}/${f1.den} × ${f2.num}/${f2.den} =`; }
+            if (know === "四则混合运算") { let a = rand(10, 99), b = rand(2, 9), c = rand(10, 99); return `${a} + ${b} × ${c} =`; }
+            return `${rand(10,99)} ${rand(0,1)?"+":"-"} ${rand(10,99)} =`;
+        }
+
+        // ==================== 全新的行均分分页算法 ====================
+        function buildPaperStruct(knowledgeEntries, typeCountMap) {
+            // 题型顺序与每行配置（因数倍数为五下“因数与倍数”专用题型，每行3题）
+            const typeOrder = ["口算", "大数读写", "列竖式计算", "脱式计算", "解方程", "因数倍数"];
+            const typeConfig = {
+                "口算":       { lines: 1, cols: 4, title: "口算" },
+                "大数读写":   { lines: 1, cols: 1, title: "大数读写" },
+                "列竖式计算": { lines: 3, cols: 3, title: "列竖式计算" },
+                "脱式计算":   { lines: 3, cols: 3, title: "脱式计算" },
+                "解方程":     { lines: 3, cols: 3, title: "解方程" },
+                "因数倍数":   { lines: 1, cols: 3, title: "因数与倍数" }
+            };
+            // 大题序号使用中文数字，且只对“实际出现”的题型编号，避免出现空题型断号
+            const chineseNums = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+
+            const usedSet = new Set();
+            let allRows = []; // 所有分好组的“行”
+            let sectionIndex = 0;
+
+            for (let type of typeOrder) {
+                let itemsForType = [];
+                // 收集该题型下所有知识点的题目（knowledgeEntries 每项自带其所属年级，支持跨年级混合出题）
+                for (let entry of knowledgeEntries) {
+                    let needCnt = (typeCountMap[entry.key] && typeCountMap[entry.key][type]) || 0;
+                    if (needCnt <= 0) continue;
+                    let count = Math.min(needCnt, 30);
+                    for (let i = 0; i < count; i++) {
+                        let qText = "", safe = 0;
+                        do {
+                            const grade = parseInt(entry.gradeCode.charAt(0));
+                            qText = generateQuestionByKnow(grade, entry.know, type);
+                            safe++;
+                        } while (usedSet.has(qText) && safe < 15);
+                        usedSet.add(qText);
+                        itemsForType.push({ txt: qText });
+                    }
+                }
+
+                if (itemsForType.length > 0) {
+                    const cfg = typeConfig[type];
+                    sectionIndex++;
+                    const numLabel = chineseNums[sectionIndex - 1] || String(sectionIndex);
+                    // 1. 添加大题标题行（占用1行空间）
+                    allRows.push({
+                        isTitle: true,
+                        text: `${numLabel}、${cfg.title}`,
+                        lines: 1,
+                        cols: 1
+                    });
+                    // 2. 将题目分块，打包成“行”
+                    for (let i = 0; i < itemsForType.length; i += cfg.cols) {
+                        allRows.push({
+                            isTitle: false,
+                            type: type,
+                            lines: cfg.lines,
+                            cols: cfg.cols,
+                            items: itemsForType.slice(i, i + cfg.cols)
+                        });
+                    }
+                }
+            }
+
+            // 分页逻辑（按严格的行高度累加，每页最大21行）
+            const MAX_LINES = 21;
+            const pages = [];
+            let currentPageRows = [];
+            let currentLines = 0;
+
+            for (let row of allRows) {
+                if (currentLines + row.lines > MAX_LINES) {
+                    // 放不下，开启新的一页
+                    pages.push(currentPageRows);
+                    currentPageRows = [row];
+                    currentLines = row.lines;
+                } else {
+                    currentPageRows.push(row);
+                    currentLines += row.lines;
+                }
+            }
+            if (currentPageRows.length > 0) {
+                pages.push(currentPageRows);
+            }
+
+            // 若没有任何题目返回空页
+            if (pages.length === 0) return [[]];
+            return pages;
+        }
+
+        // ==================== 全新排版渲染（动态标题与精准21行） ====================
+        let papersStruct = [], currentPaper = 0, currentPage = 0;
+        let currentFontScale = 1;
+        const WATERMARK_TEXT = "来自Ai-zwj";
+        const WATERMARK_PASSWORD = "666888";
+        const WATERMARK_UNLOCK_KEY = "wm_unlock_until";
+        const WATERMARK_UNLOCK_DURATION = 24 * 60 * 60 * 1000; // 24小时
+        let watermarkRemoved = false;
+
+        function checkWatermarkUnlockState() {
+            const until = parseInt(localStorage.getItem(WATERMARK_UNLOCK_KEY) || "0", 10);
+            watermarkRemoved = !!until && Date.now() < until;
+            return watermarkRemoved;
+        }
+
+        function getWatermarkHTML() {
+            if (watermarkRemoved) return '';
+            // 平铺 4行 x 3列 的水印，覆盖整张A4纸
+            let html = '<div class="watermark-layer">';
+            const rows = 6, cols = 3;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const top = (r / rows) * 100 + 5;
+                    const left = (c / cols) * 100 + (r % 2 === 0 ? 2 : 15);
+                    html += `<span class="watermark-item" style="top:${top}%; left:${left}%;">${WATERMARK_TEXT}</span>`;
+                }
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function promptRemoveWatermark() {
+            if (checkWatermarkUnlockState()) {
+                alert("水印已处于移除状态（24小时内有效）。");
+                return;
+            }
+            const pwd = prompt("请输入密码以去除水印：");
+            if (pwd === null) return;
+            if (pwd === WATERMARK_PASSWORD) {
+                localStorage.setItem(WATERMARK_UNLOCK_KEY, String(Date.now() + WATERMARK_UNLOCK_DURATION));
+                watermarkRemoved = true;
+                alert("密码正确，水印已去除，24小时内有效。");
+                if (papersStruct.length > 0) renderCurrentPageFromStruct();
+            } else {
+                alert("密码错误！");
+            }
+        }
+
+        function setFontScale(scale) {
+            currentFontScale = Math.min(1.6, Math.max(0.7, scale));
+            document.documentElement.style.setProperty('--font-scale', String(currentFontScale));
+            const label = document.getElementById("fontScaleLabel");
+            if (label) label.innerText = Math.round(currentFontScale * 100) + "%";
+        }
+
+        function renderPageUnits(pageRows, pageIndex) {
+            let html = '';
+            let globalItemIdx = 0; // 用于绑定编辑事件
+            
+            // 获取用户配置
+            let titleText = document.getElementById("paperTitleInput").value || "数学计算练习";
+            let showName = document.getElementById("chkName").checked;
+            let showClass = document.getElementById("chkClass").checked;
+            let showScore = document.getElementById("chkScore").checked;
+
+            // ---- 表头区域 ----
+            html += `<div class="page-header">`;
+            html += `<div class="paper-main-title" contenteditable="true">${titleText}</div>`;
+            if(showName || showClass || showScore) {
+                html += `<div class="paper-info-bar">`;
+                if(showClass) html += `<span>班级：___________</span>`;
+                if(showName)  html += `<span>姓名：___________</span>`;
+                if(showScore) html += `<span>成绩：___________</span>`;
+                html += `</div>`;
+            }
+            html += `</div>`;
+
+            // ---- 严格均分21行内容区域 ----
+            html += `<div class="page-content">`;
+            if (!pageRows || pageRows.length === 0) {
+                html += `<div style="text-align:center;color:#888;grid-row:span 21;">此页无题目</div>`;
+            } else {
+                for (let rIdx = 0; rIdx < pageRows.length; rIdx++) {
+                    let row = pageRows[rIdx];
+                    if (row.isTitle) {
+                        html += `<div class="section-title">${row.text}</div>`;
+                    } else {
+                        // 确定列样式类
+                        let colClass = row.cols === 4 ? "col-4" : (row.cols === 3 ? "col-3" : "col-1");
+                        if (row.type === "因数倍数") colClass += " factor-type";
+                        // 包含留白的题型采取 top 对齐，给下面留空
+                        let alignClass = row.lines > 1 ? "align-top" : "align-center";
+                        
+                        html += `<div class="question-row" style="grid-row: span ${row.lines}; grid-template-columns: repeat(${row.cols}, 1fr);">`;
+                        
+                        for (let cIdx = 0; cIdx < row.items.length; cIdx++) {
+                            let item = row.items[cIdx];
+                            const displayHtml = formatFractionToHTML(item.txt);
+                            html += `<div class="question-cell ${colClass} ${alignClass}" contenteditable="true" 
+                                      data-paper="${currentPaper}" data-page="${pageIndex}" 
+                                      data-ridx="${rIdx}" data-cidx="${cIdx}">${displayHtml}</div>`;
+                        }
+                        // 如果这一行没填满，填充不可编辑的空位（保持布局）
+                        for(let i = row.items.length; i < row.cols; i++) {
+                            html += `<div class="question-cell empty ${colClass}"></div>`;
+                        }
+                        html += `</div>`;
+                    }
+                }
+            }
+            html += `</div>`; // end page-content
+
+            // ---- 底部页码区域 ----
+            html += `<div class="page-footer">- ${pageIndex + 1} -</div>`;
+
+            // ---- 水印（若未输入密码解锁，则始终随内容一起渲染/导出/打印） ----
+            html += getWatermarkHTML();
+
+            return html;
+        }
+
+        function renderCurrentPageFromStruct() {
+            if (!papersStruct.length) return;
+            const pages = papersStruct[currentPaper].pages;
+            if (!pages.length) return;
+            
+            const pageRows = pages[currentPage];
+            const html = renderPageUnits(pageRows, currentPage);
+            
+            document.getElementById("pageInner").innerHTML = html;
+            document.getElementById("paperIndexLabel").innerText = `第${currentPaper+1}套 / 共${papersStruct.length}套`;
+            document.getElementById("pageIndicator").innerText = `第${currentPage+1}页 / 共${papersStruct[currentPaper].pages.length}页`;
+            document.getElementById("prevPaperBtn").disabled = (currentPaper === 0);
+            document.getElementById("nextPaperBtn").disabled = (currentPaper === papersStruct.length - 1);
+            document.getElementById("prevPageBtn").disabled = (currentPage === 0);
+            document.getElementById("nextPageBtn").disabled = (currentPage === papersStruct[currentPaper].pages.length - 1);
+            
+            bindEditEvents();
+        }
+
+        // ==================== 事件与全局方法 ====================
+        function bindEditEvents() {
+            const container = document.getElementById("pageInner");
+            container.removeEventListener("blur", handleEditBlur, true);
+            container.addEventListener("blur", handleEditBlur, true);
+            // 绑定大标题变化，同步到控制面板
+            container.removeEventListener("input", handleTitleInput);
+            container.addEventListener("input", handleTitleInput);
+        }
+
+        function handleTitleInput(e) {
+            if (e.target && e.target.classList.contains("paper-main-title")) {
+                document.getElementById("paperTitleInput").value = e.target.innerText;
+            }
+        }
+
+        // 把带有“分数堆叠结构”的编辑区DOM，正确还原成纯文本（如 "3/4+1/2="），
+        // 避免用浏览器默认的 innerText 导致分数的 "/" 丢失
+        function extractCellText(el) {
+            let result = '';
+            function walk(node) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    result += node.textContent;
+                    return;
+                }
+                if (node.nodeType !== Node.ELEMENT_NODE) return;
+                if (node.classList && node.classList.contains('fraction')) {
+                    const up = node.querySelector('.fup') ? node.querySelector('.fup').textContent : '';
+                    const down = node.querySelector('.fdown') ? node.querySelector('.fdown').textContent : '';
+                    result += `${up}/${down}`;
+                    return;
+                }
+                if (node.classList && node.classList.contains('fbar')) return; // 分隔线，无文字
+                for (let child of node.childNodes) walk(child);
+            }
+            walk(el);
+            return result.trim();
+        }
+
+        function handleEditBlur(e) {
+            const target = e.target;
+            if (target.classList && target.classList.contains("question-cell") && target.isContentEditable) {
+                let newText = extractCellText(target);
+                const paper = parseInt(target.dataset.paper);
+                const page = parseInt(target.dataset.page);
+                const rIdx = parseInt(target.dataset.ridx);
+                const cIdx = parseInt(target.dataset.cidx);
+                
+                if (!isNaN(paper) && !isNaN(page) && !isNaN(rIdx) && !isNaN(cIdx)) {
+                    try {
+                        papersStruct[paper].pages[page][rIdx].items[cIdx].txt = newText;
+                    } catch(err) {}
+                }
+                // 重新渲染以保持分数等HTML格式一致性
+                renderCurrentPageFromStruct();
+            }
+        }
+
+        function generateMultiplePapers() {
+            // 统一读取所有当前显示的“年级区块”（单年级模式下只有1个，跨年级模式下可能有多个），
+            // 每个知识点用 gradeCode+知识点名 组成唯一key，避免不同年级出现同名知识点时互相覆盖
+            const gradeBlocks = document.querySelectorAll(".grade-block");
+            if (!gradeBlocks.length) return;
+            const selectedEntries = []; // { key, know, gradeCode, diff }
+            const typeMap = {}; // key -> {type: count}
+
+            for (let block of gradeBlocks) {
+                const blockGradeCode = block.dataset.gradecode;
+                const gradeInfo = knowledgeDB[blockGradeCode];
+                if (!gradeInfo) continue;
+                const gradeNum = gradeInfo.grade;
+                const items = block.querySelectorAll(".know-item");
+                for (let item of items) {
+                    const chk = item.querySelector(".know-chk");
+                    if (!chk || !chk.checked) continue;
+                    const knowName = item.querySelector(".know-name span")?.innerText;
+                    if (!knowName) continue;
+                    const key = `${blockGradeCode}::${knowName}`;
+                    const config = {};
+                    const numInputs = item.querySelectorAll(".type-num");
+                    for (let inp of numInputs) {
+                        let typ = inp.getAttribute("data-type");
+                        let val = parseInt(inp.value) || 0;
+                        if (val > 0) config[typ] = val;
+                    }
+                    typeMap[key] = config;
+                    // 难度用“年级 * 100 + 该知识点在本学期知识点列表中的顺序”表示，
+                    // 天然按年级、按课本编排顺序由简到难，无需再手动打分
+                    const idxInList = gradeInfo.list.indexOf(knowName);
+                    const diff = gradeNum * 100 + (idxInList >= 0 ? idxInList : 0);
+                    selectedEntries.push({ key, know: knowName, gradeCode: blockGradeCode, diff });
+                }
+            }
+
+            if (selectedEntries.length === 0) { alert("请至少勾选一个知识点！"); return; }
+            let copies = parseInt(document.getElementById("paperCopies").value, 10);
+            if (isNaN(copies) || copies < 1) copies = 1;
+            if (copies > 50) copies = 50;
+
+            const easyToHard = document.getElementById("easyToHardChk").checked;
+            const maxDiff = Math.max(1, ...selectedEntries.map(e => e.diff));
+
+            papersStruct = [];
+            for (let i = 0; i < copies; i++) {
+                let entriesForThisPaper = selectedEntries;
+                if (easyToHard && copies > 1) {
+                    // 第 i 套试卷只出现“难度 <= 当前阈值”的知识点，随着套数增加逐步引入更难/更高年级的知识点，
+                    // 到最后一套时阈值达到最大难度，包含全部勾选的知识点，形成由简到难的梯度
+                    const threshold = Math.min(maxDiff, Math.ceil(((i + 1) / copies) * maxDiff));
+                    entriesForThisPaper = selectedEntries.filter(e => e.diff <= threshold);
+                    if (entriesForThisPaper.length === 0) entriesForThisPaper = selectedEntries;
+                }
+                const pages = buildPaperStruct(entriesForThisPaper, typeMap);
+                papersStruct.push({ pages: pages });
+            }
+            if (papersStruct.length === 0) return;
+            currentPaper = 0;
+            currentPage = 0;
+            renderCurrentPageFromStruct();
+            document.getElementById("navBar").style.display = "flex";
+        }
+
+        // ==================== 配置面板渲染（与用户原代码完全一致） ====================
+        // 生成单个知识点的配置行（勾选框 + 出题类型/数量输入），供单年级与跨年级两种面板共用
+        function createKnowItemDiv(gradeCode, gradeNum, know, defaultChecked) {
+            const knowDiv = document.createElement("div");
+            knowDiv.className = "know-item";
+            knowDiv.innerHTML =
+                `<div class="know-name"><input type="checkbox" class="know-chk" ${defaultChecked ? "checked" : ""}> <span>${know}</span></div><div class="type-group" id="typeGroup-${gradeCode}-${know.replace(/\s/g,'')}"></div>`;
+            const typeGroup = knowDiv.querySelector(".type-group");
+
+            // 各年级特殊配置（保持原样）
+            if (gradeCode === "1-down") {
+                if (know === "括号填数") {
+                    const single = document.createElement("span");
+                    single.className = "single-quantity";
+                    single.innerHTML = `📊 出题数量: <input class="type-num" data-type="口算" type="number" min="0" max="24" value="6" style="width:60px;">`;
+                    typeGroup.appendChild(single);
+                } else {
+                    const oral = document.createElement("span");
+                    oral.className = "type-tag";
+                    oral.innerHTML = `口算: <input class="type-num" data-type="口算" type="number" min="0" max="20" value="8" style="width:50px;">`;
+                    const vertical = document.createElement("span");
+                    vertical.className = "type-tag";
+                    vertical.innerHTML = `列竖式计算: <input class="type-num" data-type="列竖式计算" type="number" min="0" max="20" value="4" style="width:50px;">`;
+                    typeGroup.appendChild(oral); typeGroup.appendChild(vertical);
+                }
+            } else if (gradeCode === "3-up") {
+                if (know === "混合运算(无括号)" || know === "混合运算(有括号)") {
+                    const tuoshi = document.createElement("span"); tuoshi.className = "type-tag";
+                    tuoshi.innerHTML = `脱式计算: <input class="type-num" data-type="脱式计算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    typeGroup.appendChild(tuoshi);
+                } else if (know === "长度单位换算" || know === "同分母分数比大小") {
+                    const single = document.createElement("span"); single.className = "single-quantity";
+                    single.innerHTML = `📊 出题数量: <input class="type-num" data-type="口算" type="number" min="0" max="24" value="6" style="width:60px;">`;
+                    typeGroup.appendChild(single);
+                } else if (know === "同分母分数加减") {
+                    const oral = document.createElement("span"); oral.className = "type-tag";
+                    oral.innerHTML = `口算: <input class="type-num" data-type="口算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    typeGroup.appendChild(oral);
+                } else if (know === "两位数乘一位数" || know === "三位数乘一位数" || know === "中间有0的乘法" || know === "末尾有0的乘法") {
+                    const oral = document.createElement("span"); oral.className = "type-tag";
+                    oral.innerHTML = `口算: <input class="type-num" data-type="口算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    const vertical = document.createElement("span"); vertical.className = "type-tag";
+                    vertical.innerHTML = `竖式计算: <input class="type-num" data-type="列竖式计算" type="number" min="0" max="20" value="4" style="width:50px;">`;
+                    typeGroup.appendChild(oral); typeGroup.appendChild(vertical);
+                } else if (know === "多位数乘一位数的估算") {
+                    const oral = document.createElement("span"); oral.className = "type-tag";
+                    oral.innerHTML = `口算: <input class="type-num" data-type="口算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    typeGroup.appendChild(oral);
+                } else {
+                    const available = typeByGrade[gradeNum] || ["口算"];
+                    for (let t of available) { const wrap = document.createElement("span"); wrap.className = "type-tag"; wrap.innerHTML = `${t}: <input class="type-num" data-type="${t}" type="number" min="0" max="20" value="${t==='口算'?8:5}" style="width:50px;">`; typeGroup.appendChild(wrap); }
+                }
+            } else if (gradeCode === "3-down") {
+                if (know === "连乘连除") {
+                    const tuoshi = document.createElement("span"); tuoshi.className = "type-tag";
+                    tuoshi.innerHTML = `脱式计算: <input class="type-num" data-type="脱式计算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    typeGroup.appendChild(tuoshi);
+                } else if (know === "被除数中间有0的除法" || know === "被除数末尾有0的除法") {
+                    const oral = document.createElement("span"); oral.className = "type-tag";
+                    oral.innerHTML = `口算: <input class="type-num" data-type="口算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    const vertical = document.createElement("span"); vertical.className = "type-tag";
+                    vertical.innerHTML = `列竖式计算: <input class="type-num" data-type="列竖式计算" type="number" min="0" max="20" value="4" style="width:50px;">`;
+                    typeGroup.appendChild(oral); typeGroup.appendChild(vertical);
+                } else if (know === "多位数除以一位数的估算") {
+                    const oral = document.createElement("span"); oral.className = "type-tag";
+                    oral.innerHTML = `口算: <input class="type-num" data-type="口算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    typeGroup.appendChild(oral);
+                } else if (know === "两位数除一位数" || know === "三位数除一位数" || know === "小数加减法" || know === "小数比大小") {
+                    const oral = document.createElement("span"); oral.className = "type-tag";
+                    oral.innerHTML = `口算: <input class="type-num" data-type="口算" type="number" min="0" max="20" value="8" style="width:50px;">`;
+                    typeGroup.appendChild(oral);
+                    if (know !== "小数比大小" && know !== "小数加减法") {
+                        const vertical = document.createElement("span"); vertical.className = "type-tag";
+                        vertical.innerHTML = `列竖式计算: <input class="type-num" data-type="列竖式计算" type="number" min="0" max="20" value="4" style="width:50px;">`;
+                        typeGroup.appendChild(vertical);
+                    }
+                } else {
+                    const available = typeByGrade[gradeNum] || ["口算"];
+                    for (let t of available) { const wrap = document.createElement("span"); wrap.className = "type-tag"; wrap.innerHTML = `${t}: <input class="type-num" data-type="${t}" type="number" min="0" max="20" value="${t==='口算'?8:5}" style="width:50px;">`; typeGroup.appendChild(wrap); }
+                }
+            } else if (gradeCode === "4-up") {
+                if (know === "大数读写") {
+                    const special = document.createElement("span"); special.className = "type-tag";
+                    special.innerHTML = `大数读写: <input class="type-num" data-type="大数读写" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    typeGroup.appendChild(special);
+                } else if (know === "求近似数") {
+                    const oral = document.createElement("span"); oral.className = "type-tag";
+                    oral.innerHTML = `口算: <input class="type-num" data-type="口算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    typeGroup.appendChild(oral);
+                } else if (know === "两位数乘两位数" || know === "三位数乘两位数") {
+                    const oral = document.createElement("span"); oral.className = "type-tag";
+                    oral.innerHTML = `口算: <input class="type-num" data-type="口算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    const vertical = document.createElement("span"); vertical.className = "type-tag";
+                    vertical.innerHTML = `列竖式计算: <input class="type-num" data-type="列竖式计算" type="number" min="0" max="20" value="4" style="width:50px;">`;
+                    typeGroup.appendChild(oral); typeGroup.appendChild(vertical);
+                } else if (know === "混合运算（脱式计算）") {
+                    const tuoshi = document.createElement("span"); tuoshi.className = "type-tag";
+                    tuoshi.innerHTML = `脱式计算: <input class="type-num" data-type="脱式计算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                    typeGroup.appendChild(tuoshi);
+                } else {
+                    const available = typeByGrade[gradeNum] || ["口算"];
+                    for (let t of available) { const wrap = document.createElement("span"); wrap.className = "type-tag"; wrap.innerHTML = `${t}: <input class="type-num" data-type="${t}" type="number" min="0" max="20" value="${t==='口算'?8:5}" style="width:50px;">`; typeGroup.appendChild(wrap); }
+                }
+            } else if (gradeCode === "4-down" && know === "简便运算") {
+                const tuoshi = document.createElement("span"); tuoshi.className = "type-tag";
+                tuoshi.innerHTML = `脱式计算: <input class="type-num" data-type="脱式计算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                typeGroup.appendChild(tuoshi);
+            } else if (gradeCode === "5-up" && (know.includes("方程") || know.includes("x"))) {
+                const eq = document.createElement("span"); eq.className = "type-tag";
+                eq.innerHTML = `解方程: <input class="type-num" data-type="解方程" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                typeGroup.appendChild(eq);
+            } else if (gradeCode === "5-down" && know === "因数与倍数") {
+                // 因数与倍数单独出现，知识点下只显示出题数量（每行3题，见 typeConfig）
+                const single = document.createElement("span"); single.className = "single-quantity";
+                single.innerHTML = `📊 出题数量: <input class="type-num" data-type="因数倍数" type="number" min="0" max="24" value="6" style="width:60px;">`;
+                typeGroup.appendChild(single);
+            } else if (gradeCode === "6-up" && (know === "分数乘加乘减" || know === "分数除加除减" || know === "分数连乘连除")) {
+                const tuoshi = document.createElement("span"); tuoshi.className = "type-tag";
+                tuoshi.innerHTML = `脱式计算: <input class="type-num" data-type="脱式计算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                typeGroup.appendChild(tuoshi);
+            } else if (gradeCode === "6-down" && know === "四则混合运算") {
+                const tuoshi = document.createElement("span"); tuoshi.className = "type-tag";
+                tuoshi.innerHTML = `脱式计算: <input class="type-num" data-type="脱式计算" type="number" min="0" max="20" value="6" style="width:50px;">`;
+                typeGroup.appendChild(tuoshi);
+            } else {
+                const available = typeByGrade[gradeNum] || ["口算"];
+                for (let t of available) { const wrap = document.createElement("span"); wrap.className = "type-tag"; wrap.innerHTML = `${t}: <input class="type-num" data-type="${t}" type="number" min="0" max="20" value="${t==='口算'?8:5}" style="width:50px;">`; typeGroup.appendChild(wrap); }
+            }
+            return knowDiv;
+        }
+
+        // 单年级模式：只展示当前选择的一个年级学期，知识点默认全部勾选
+        function renderConfigPanel(gradeCode) {
+            const gradeInfo = knowledgeDB[gradeCode];
+            if (!gradeInfo) return;
+            const gradeNum = gradeInfo.grade;
+            const knowList = gradeInfo.list;
+            const container = document.getElementById("knowledgeTree");
+            container.innerHTML = "";
+            const blockDiv = document.createElement("div");
+            blockDiv.className = "grade-block";
+            blockDiv.dataset.gradecode = gradeCode;
+            blockDiv.innerHTML = `<div class="grade-title">${gradeNum}年级 ${gradeCode.includes("up")?"上册":"下册"}</div>`;
+            for (let know of knowList) {
+                const knowDiv = createKnowItemDiv(gradeCode, gradeNum, know, true);
+                blockDiv.appendChild(knowDiv);
+            }
+            container.appendChild(blockDiv);
+        }
+
+        // 跨年级模式：同时展示所有年级学期，知识点默认全部不勾选，由用户任意挑选
+        function renderCrossGradeConfigPanel() {
+            const container = document.getElementById("knowledgeTree");
+            container.innerHTML = "";
+            for (let gradeCode of Object.keys(knowledgeDB)) {
+                const gradeInfo = knowledgeDB[gradeCode];
+                const gradeNum = gradeInfo.grade;
+                const knowList = gradeInfo.list;
+                const blockDiv = document.createElement("div");
+                blockDiv.className = "grade-block";
+                blockDiv.dataset.gradecode = gradeCode;
+                blockDiv.innerHTML = `<div class="grade-title">${gradeNum}年级 ${gradeCode.includes("up")?"上册":"下册"}</div>`;
+                for (let know of knowList) {
+                    const knowDiv = createKnowItemDiv(gradeCode, gradeNum, know, false);
+                    blockDiv.appendChild(knowDiv);
+                }
+                container.appendChild(blockDiv);
+            }
+        }
+
+        // ==================== PDF与打印逻辑 ====================
+        async function exportAllAsPDF() {
+            if (!papersStruct.length) { alert("请先生成试卷！"); return; }
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'loading-overlay';
+            loadingDiv.innerHTML = `<div class="loading-spinner"></div><div class="progress-text">准备导出...</div>`;
+            document.body.appendChild(loadingDiv);
+            const progressSpan = loadingDiv.querySelector('.progress-text');
+            const container = document.createElement('div');
+            container.className = 'screenshot-container';
+            document.body.appendChild(container);
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+            const a4W = 210, a4H = 297;
+            let totalPages = 0;
+            for (let p = 0; p < papersStruct.length; p++) totalPages += papersStruct[p].pages.length;
+            let pageCounter = 0;
+            for (let paperIdx = 0; paperIdx < papersStruct.length; paperIdx++) {
+                const pages = papersStruct[paperIdx].pages;
+                for (let pg = 0; pg < pages.length; pg++) {
+                    pageCounter++;
+                    progressSpan.innerText = `导出第 ${pageCounter} / ${totalPages} 页...`;
+                    let html = renderPageUnits(pages[pg], pg);
+                    const pageDiv = document.createElement('div');
+                    pageDiv.style.width = `${a4W}mm`;
+                    pageDiv.style.minHeight = `${a4H}mm`;
+                    pageDiv.style.background = 'white';
+                    // 留白已统一为2cm，且直接烘焙进截图内容中，导出时不再额外叠加边距，避免留白翻倍
+                    pageDiv.style.padding = '20mm';
+                    pageDiv.style.boxSizing = 'border-box';
+                    pageDiv.style.display = 'flex';
+                    pageDiv.style.flexDirection = 'column';
+                    pageDiv.style.position = 'relative';
+                    pageDiv.style.setProperty('--font-scale', String(currentFontScale));
+                    pageDiv.innerHTML = html;
+                    container.innerHTML = '';
+                    container.appendChild(pageDiv);
+                    await new Promise(r => setTimeout(r, 100));
+                    const canvas = await html2canvas(pageDiv, { scale: 2, backgroundColor: '#ffffff', logging: false });
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    // 图片本身已包含2cm留白，这里满版铺满A4，不再叠加第二层边距
+                    const imgH = (canvas.height * a4W) / canvas.width;
+                    if (paperIdx === 0 && pg === 0) pdf.addImage(imgData, 'JPEG', 0, 0, a4W, imgH);
+                    else { pdf.addPage(); pdf.addImage(imgData, 'JPEG', 0, 0, a4W, imgH); }
+                    container.innerHTML = '';
+                }
+            }
+            pdf.save(`数学试卷_${document.getElementById("semesterSelect").value}_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.pdf`);
+            document.body.removeChild(container);
+            document.body.removeChild(loadingDiv);
+        }
+
+        function printCurrentPage() { window.print(); }
+
+        function prevPaper() { if (currentPaper > 0) { currentPaper--; currentPage = 0; renderCurrentPageFromStruct(); } }
+        function nextPaper() { if (currentPaper < papersStruct.length - 1) { currentPaper++; currentPage = 0; renderCurrentPageFromStruct(); } }
+        function prevPage() { if (currentPage > 0) { currentPage--; renderCurrentPageFromStruct(); } }
+        function nextPage() { if (papersStruct[currentPaper] && currentPage < papersStruct[currentPaper].pages.length - 1) { currentPage++; renderCurrentPageFromStruct(); } }
+
+        // ==================== 初始化与事件绑定 ====================
+        document.addEventListener("DOMContentLoaded", () => {
+            checkWatermarkUnlockState();
+            setFontScale(1);
+
+            const select = document.getElementById("semesterSelect");
+            const crossGradeChk = document.getElementById("crossGradeChk");
+            renderConfigPanel(select.value);
+            select.addEventListener("change", (e) => {
+                if (!crossGradeChk.checked) renderConfigPanel(e.target.value);
+            });
+            crossGradeChk.addEventListener("change", (e) => {
+                if (e.target.checked) {
+                    select.disabled = true;
+                    renderCrossGradeConfigPanel();
+                } else {
+                    select.disabled = false;
+                    renderConfigPanel(select.value);
+                }
+            });
+            document.getElementById("generateBtn").addEventListener("click", generateMultiplePapers);
+            document.getElementById("printBtn").addEventListener("click", printCurrentPage);
+            document.getElementById("pdfBtn").addEventListener("click", exportAllAsPDF);
+            document.getElementById("watermarkBtn").addEventListener("click", promptRemoveWatermark);
+            document.getElementById("fontIncBtn").addEventListener("click", () => {
+                setFontScale(currentFontScale + 0.1);
+            });
+            document.getElementById("fontDecBtn").addEventListener("click", () => {
+                setFontScale(currentFontScale - 0.1);
+            });
+
+            document.getElementById("prevPaperBtn").addEventListener("click", prevPaper);
+            document.getElementById("nextPaperBtn").addEventListener("click", nextPaper);
+            document.getElementById("prevPageBtn").addEventListener("click", prevPage);
+            document.getElementById("nextPageBtn").addEventListener("click", nextPage);
+            
+            // 头信息改变时若已经生成则刷新重绘
+            ["paperTitleInput", "chkName", "chkClass", "chkScore"].forEach(id => {
+                document.getElementById(id).addEventListener("input", () => {
+                    if (papersStruct.length > 0) renderCurrentPageFromStruct();
+                });
+            });
+        });
+    </script>
+</body>
+</html>
+
